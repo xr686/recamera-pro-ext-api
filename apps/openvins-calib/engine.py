@@ -146,8 +146,11 @@ class Engine:
                     continue
                 next_proc = now + 1.0 / proc_fps
                 try:
-                    bgr = cv2.cvtColor(f.array, cv2.COLOR_YUV2BGR_NV12)
-                    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+                    # f.array is the NV12 **Y plane only** (720x1280 uint8),
+                    # i.e. true grayscale. The old cvtColor(YUV2BGR_NV12) on it
+                    # was wrong (green cast + broken geometry: NV12 needs h*3/2
+                    # rows). Zero-copy view is valid only until next acquire().
+                    gray = f.array
                 except Exception as e:
                     self.err = f"proc: {e}"
                     continue
@@ -186,12 +189,19 @@ class Engine:
                     if mono_ns >= saving["t0_mono_ns"]:
                         t_ns = mono_ns + saving["clock"].offset_at(mono_ns)
                         try:
-                            saving["frame_q"].put((t_ns, gray), timeout=2.0)
+                            # owned copy: writer thread consumes this after the
+                            # next acquire() releases the frame lease
+                            saving["frame_q"].put((t_ns, gray.copy()),
+                                                  timeout=2.0)
                         except queue.Full:
                             saving["q_full"] += 1
                 if now >= next_prev:
                     next_prev = now + 0.2
                     try:
+                        # SDK assembles Y+UV planes into full NV12 then converts
+                        # (uses bundled cv2 via app.py sys.path bootstrap).
+                        # Only needed at preview ticks (5fps), not every tick.
+                        bgr = f.to_bgr()
                         vis = cv2.resize(bgr, (PROC_W, PROC_H),
                                          interpolation=cv2.INTER_AREA)
                         if det_found and det_corners is not None:
@@ -418,7 +428,7 @@ class Engine:
                 "imu": imu_sum, "orig_iio": rec["orig_iio"],
                 "scan_en_before": rec["en_before"],
                 "accel_scale": rec["accel_scale"], "gyro_scale": rec["gyro_scale"],
-                "image": "1280x720 gray PNG comp0 (source NV12 1280x720@30fps)",
+                "image": "1280x720 gray PNG comp0 (NV12 Y plane, source 1280x720@30fps)",
                 "frame_clock": "pts_us=CLOCK_MONOTONIC us -> REALTIME ns via clock_map interp",
                 "imu_clock": "CLOCK_REALTIME ns (ICM42670 200Hz)",
                 "units": {"accel": "m/s^2", "gyro": "rad/s"},
