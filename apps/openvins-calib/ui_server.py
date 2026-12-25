@@ -2,7 +2,7 @@
 
 Endpoints:
   /                     wizard page (ui_page.html)
-  /preview.jpg          latest 640x360 JPEG with corner overlay (5fps)
+  /preview.jpg          latest 1280x720 JPEG with corner overlay (5fps)
   /assets/<file>        checkerboard PDF/PNG downloads
   /api/state            wizard state + live recording metrics + sessions
   /api/record/start     POST {duration, square_mm, fps}
