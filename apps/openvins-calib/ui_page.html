@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenVINS 标定台 · Calibration Bench</title>
+<style>
+:root{--bg:#0b1220;--card:#111a2e;--card2:#0e1626;--line:#1e2c47;--tx:#e5edf7;--dim:#8fa3bf;
+--gr:#34d399;--gr2:#059669;--amber:#fbbf24;--red:#f87171;--blue:#60a5fa}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:14px/1.55 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding:14px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--gr2),#0d9488);display:flex;align-items:center;justify-content:center;font-size:22px}
+h2{font-size:19px}
+header small{color:var(--dim);display:block;font-size:12px}
+#langbtn{margin-left:auto;background:linear-gradient(135deg,var(--gr2),#0d9488);border:1px solid rgba(52,211,153,.55);color:#fff;border-radius:8px;padding:6px 14px;cursor:pointer;font-weight:600}
+#langbtn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(5,150,105,.5)}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{flex:1;min-width:130px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;position:relative}
+.chip .nm{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.chip .st{font-size:11px;color:var(--dim)}
+.chip.active{border-color:var(--gr);box-shadow:0 0 0 1px var(--gr)}
+.chip.done .st{color:var(--gr)}
+.chip.running .st{color:var(--amber)}
+.chip .bar{height:3px;background:var(--line);border-radius:2px;margin-top:5px;overflow:hidden}
+.chip .bar i{display:block;height:100%;background:var(--gr);width:0%}
+.panel{display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.panel.show{display:block}
+.phead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.phead h3{font-size:16px}
+.hint{color:var(--dim);font-size:12px}
+button{background:var(--card2);border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:7px 14px;cursor:pointer;font-size:13px}
+button:hover{border-color:var(--gr)}
+button.primary{background:linear-gradient(135deg,var(--gr2),#0d9488);border-color:rgba(52,211,153,.55);color:#fff;font-weight:600}
+button.danger{border-color:rgba(248,113,113,.5);color:var(--red)}
+button:disabled{opacity:.45;cursor:not-allowed}
+select,input{background:var(--card2);border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:6px 10px;font-size:13px}
+a{color:var(--blue);text-decoration:none}
+a.dl{display:inline-block;background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:7px 14px;margin:4px 6px 4px 0}
+a.dl:hover{border-color:var(--gr)}
+.q{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--line);color:var(--dim);font-size:11px;cursor:pointer;margin-left:5px;vertical-align:middle}
+.q:hover{background:var(--gr2);color:#fff}
+#err{display:none;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.4);color:var(--red);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px}
+.grid2{display:grid;grid-template-columns:minmax(280px,1.2fr) minmax(260px,1fr);gap:16px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+.targetbox{background:#fff;border-radius:10px;padding:10px;text-align:center}
+.targetbox img{max-width:280px;width:100%}
+.reqlist{list-style:none;margin:8px 0}
+.reqlist li{padding:5px 0 5px 24px;position:relative;font-size:13px}
+.reqlist li::before{content:"✓";position:absolute;left:4px;color:var(--gr)}
+.radio{display:flex;gap:10px;margin:10px 0}
+.radio label{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+.radio label.sel{border-color:var(--gr);box-shadow:0 0 0 1px var(--gr)}
+.recctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.livedot{background:var(--red);color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:2px 8px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.4}}
+.phasebar{display:flex;justify-content:space-between;align-items:baseline;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:8px}
+#phasename{font-size:15px;font-weight:700;color:var(--amber)}
+#phasecount{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.progress{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:8px}
+.progress i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--gr2),var(--gr));transition:width .4s}
+#phasehint{background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.25);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px;color:var(--blue)}
+#preview{width:100%;border-radius:10px;border:1px solid var(--line);background:#000;min-height:180px}
+.mcards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.mcard{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.mcard .v{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.mcard .k{font-size:11px;color:var(--dim)}
+.mcard .v.good{color:var(--gr)}.mcard .v.warn{color:var(--amber)}.mcard .v.bad{color:var(--red)}
+.rotmeter{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:4px}
+.rotmeter i{display:block;height:100%;width:0%;background:var(--amber)}
+#rotwarn{display:none;color:var(--amber);font-size:12px;margin-top:6px}
+canvas{background:var(--card2);border:1px solid var(--line);border-radius:10px;max-width:100%}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:600;font-size:12px}
+.badge{display:inline-block;border-radius:6px;padding:2px 10px;font-size:12px;font-weight:700}
+.badge.ok{background:rgba(52,211,153,.15);color:var(--gr)}
+.badge.no{background:rgba(248,113,113,.15);color:var(--red)}
+.badge.mid{background:rgba(251,191,36,.15);color:var(--amber)}
+.bigbadge{font-size:16px;padding:6px 18px;border-radius:10px}
+.advice{list-style:none;margin:8px 0}
+.advice li{padding:6px 10px 6px 30px;position:relative;background:rgba(251,191,36,.07);border-radius:8px;margin-bottom:6px;font-size:13px}
+.advice li::before{content:"💡";position:absolute;left:8px}
+.note{background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.25);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--blue);margin:10px 0}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.kv .mcard .v{font-size:16px}
+#helpmask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40}
+#helpbox{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:80vh;overflow:auto;background:var(--card);border:1px solid var(--gr);border-radius:14px;padding:20px;z-index:41}
+#helpbox h4{margin-bottom:8px;color:var(--gr)}
+#helpbox p{margin-bottom:10px;font-size:13px}
+#helpclose{position:absolute;top:10px;right:12px}
+.sessrow{cursor:pointer}
+.sessrow:hover td{background:rgba(52,211,153,.05)}
+footer{color:var(--dim);font-size:11px;text-align:center;margin-top:14px}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><div class="logo">🎯</div>
+<div><h2 data-i18n="title"></h2><small data-i18n="subtitle"></small></div></div>
+<button id="langbtn" onclick="toggleLang()">EN</button>
+</header>
+<nav id="steps"></nav>
+<div id="err"></div>
+
+<section class="panel" id="p1">
+<div class="phead"><h3 data-i18n="s1_title"></h3><span class="q" onclick="openHelp('square')">?</span></div>
+<div class="grid2">
+<div>
+<div class="targetbox"><img id="targetimg" src="/assets/checkerboard-6x6-25mm.png" alt="checkerboard 6x6"></div>
+<div class="radio" id="squareradio">
+<label onclick="setSquare(25)" id="sq25"><input type="radio" name="sq" value="25"> <span data-i18n="square25"></span></label>
+<label onclick="setSquare(30)" id="sq30"><input type="radio" name="sq" value="30"> <span data-i18n="square30"></span></label>
+</div>
+<div>
+<a class="dl" href="/assets/checkerboard-6x6-25mm.pdf" download>⬇ PDF 25mm (A4)</a>
+<a class="dl" href="/assets/checkerboard-6x6-30mm.pdf" download>⬇ PDF 30mm</a>
+</div>
+</div>
+<div>
+<h4 style="margin-bottom:6px" data-i18n="print_title"></h4>
+<ul class="reqlist">
+<li data-i18n="print1"></li><li data-i18n="print2"></li><li data-i18n="print3"></li><li data-i18n="print4"></li>
+</ul>
+<div class="note" data-i18n="target_note"></div>
+<button class="primary" id="readybtn" onclick="markReady()" data-i18n="ready_btn"></button>
+<span id="readyflag" class="badge ok" style="display:none" data-i18n="ready_done"></span>
+</div>
+</div>
+</section>
+
+<section class="panel" id="p2">
+<div class="phead"><h3 data-i18n="s2_title"></h3><span class="q" onclick="openHelp('phases')">?</span>
+<span id="reclive" class="livedot" style="display:none">● REC</span></div>
+<div class="recctl">
+<label><span data-i18n="duration"></span>
+<select id="dur"><option value="90">90 s</option><option value="60">60 s</option><option value="30">30 s</option><option value="15">15 s</option></select></label>
+<button class="primary" id="startbtn" onclick="startRec()" data-i18n="start_rec"></button>
+<button class="danger" id="stopbtn" onclick="stopRec()" style="display:none" data-i18n="stop_rec"></button>
+<span class="hint" id="rechint"></span>
+</div>
+<div class="phasebar"><div id="phasename">—</div><div><span class="hint" data-i18n="remaining"></span> <span id="phasecount">--</span></div></div>
+<div class="progress"><i id="totalprog"></i></div>
+<div id="phasehint"></div>
+<div class="grid2">
+<div><img id="preview" alt="preview"><div class="hint" style="margin-top:4px" data-i18n="preview_hint"></div></div>
+<div>
+<div class="mcards">
+<div class="mcard"><div class="v" id="detrate">--</div><div class="k"><span data-i18n="det_rate"></span><span class="q" onclick="openHelp('detect')">?</span></div></div>
+<div class="mcard"><div class="v" id="phaserate">--</div><div class="k" data-i18n="phase_rate"></div></div>
+<div class="mcard"><div class="v" id="savedn">0</div><div class="k" data-i18n="saved_frames"></div></div>
+<div class="mcard"><div class="v" id="gyrov">--</div><div class="k"><span data-i18n="gyro_rms"></span><span class="q" onclick="openHelp('gyro')">?</span>
+<div class="rotmeter"><i id="rotbar"></i></div></div></div>
+</div>
+<div id="rotwarn" data-i18n="rot_warn"></div>
+<div class="hint" style="margin:6px 0"><span data-i18n="coverage"></span><span class="q" onclick="openHelp('coverage')">?</span></div>
+<canvas id="heat" width="312" height="208"></canvas>
+</div>
+</div>
+</section>
+
+<section class="panel" id="p3">
+<div class="phead"><h3 data-i18n="s3_title"></h3></div>
+<div class="recctl">
+<select id="qsession" onchange="SEL=this.value;loadQuality()"></select>
+<button onclick="loadQuality()" data-i18n="refresh"></button>
+<button class="primary" onclick="gotoStep(2)" data-i18n="rerecord"></button>
+</div>
+<div id="qbody"><p class="hint" data-i18n="not_recorded"></p></div>
+</section>
+
+<section class="panel" id="p4">
+<div class="phead"><h3 data-i18n="s4_title"></h3><span class="q" onclick="openHelp('radtan')">?</span></div>
+<div class="recctl">
+<select id="csession" onchange="SEL=this.value;loadCalib()"></select>
+<button class="primary" id="calibbtn" onclick="startCalib()" data-i18n="run_calib"></button>
+<span id="cstatus" class="hint"></span>
+</div>
+<div id="cbody"><p class="hint" data-i18n="not_calibrated"></p></div>
+<div id="cviz" style="display:none">
+<div class="grid2">
+<div><div class="hint" data-i18n="scatter_title"></div><canvas id="scatter" width="320" height="320"></canvas></div>
+<div><div class="hint" data-i18n="hist_title"></div><canvas id="hist" width="360" height="200"></canvas>
+<div style="margin-top:10px"><a class="dl" id="yamllink" href="#">⬇ sensor.yaml (OpenVINS)</a></div></div>
+</div>
+</div>
+</section>
+
+<section class="panel" id="p5">
+<div class="phead"><h3 data-i18n="s5_title"></h3><span class="q" onclick="openHelp('euroc')">?</span></div>
+<div class="recctl">
+<select id="zsession" onchange="SEL=this.value;refreshZip()"></select>
+<button class="primary" id="zipbtn" onclick="startZip()" data-i18n="build_zip"></button>
+<span id="zstatus" class="hint"></span>
+<a class="dl" id="ziplink" style="display:none" href="#">⬇ <span data-i18n="download_zip"></span></a>
+</div>
+<div class="note" data-i18n="host_note"></div>
+<div class="hint" data-i18n="euroc_contents"></div>
+<div class="hint" style="margin-top:6px"><span data-i18n="td_note"></span><span class="q" onclick="openHelp('td')">?</span></div>
+</section>
+
+<section class="panel" id="p6">
+<div class="phead"><h3 data-i18n="hist_title"></h3><button onclick="poll()" data-i18n="refresh"></button></div>
+<div id="histbody"></div>
+</section>
+
+<footer>openvins-calib v0.1.0 · reCamera Pro (RV1126B) · on-board, no cloud</footer>
+<div id="helpmask" onclick="closeHelp()"></div>
+<div id="helpbox"><button id="helpclose" onclick="closeHelp()">✕</button><div id="helpbody"></div></div>
+<script>const I18N={
+zh:{title:"OpenVINS 标定台",subtitle:"靶标准备 → 引导录制 → 质检 → 内参标定 → EuRoC 导出",lang_btn:"EN",
+nav1:"① 靶标准备",nav2:"② 引导录制",nav3:"③ 质检报告",nav4:"④ 内参标定",nav5:"⑤ 高级导出",nav6:"📁 历史会话",
+st_pending:"待开始",st_running:"进行中",st_done:"完成",
+s1_title:"第 1 步 · 靶标准备",s2_title:"第 2 步 · 90 秒三相位引导录制",s3_title:"第 3 步 · 质检报告",s4_title:"第 4 步 · 相机内参标定（pinhole + radtan）",s5_title:"第 5 步 · 高级标定导出（EuRoC）",hist_title:"历史标定会话",
+square25:"25mm 格边（推荐，A4 可打印）",square30:"30mm 格边（需无边距/A3）",
+print_title:"打印与安装要求",
+print1:"打印比例 100% 实际尺寸，禁止「适应页面」缩放",
+print2:"打印后用尺量一格边长：必须正好 25mm（或 30mm）",
+print3:"哑光纸打印，平整裱在硬板/KT 板上，不能弯曲",
+print4:"靶标贴墙，光照均匀、避免反光；6×6 内角点（7×7 格），左上角为黑格",
+target_note:"推荐 25mm 版：普通 A4 打印机带边距即可完整打印。靶标尺寸选择会同步用于录制与内参标定。",
+ready_btn:"✓ 靶标已备好，进入录制",ready_done:"已就绪",
+duration:"时长",start_rec:"● 开始录制",stop_rec:"■ 提前结束",
+rec_hint_idle:"相机预览就绪后点击开始；录制期间按提示缓慢移动相机",
+rec_hint_wait:"等待相机出图…",
+preview_hint:"实时预览（640×360）：绿点/连线 = 检测到的棋盘格角点；无叠加 = 当前帧未检出靶标",
+remaining:"本相位剩余",det_rate:"角点检出率",phase_rate:"本相位检出率",saved_frames:"已存帧数",gyro_rms:"陀螺能量 rad/s",
+rot_warn:"⚠ 旋转激励不足：请绕相机各轴缓慢倾斜/旋转（俯仰、偏航、滚转 ±30°）",
+coverage:"画面覆盖热力图（靶标中心落点累计）",
+phase0:"相位 1/3 · 前后平移",phase1:"相位 2/3 · 扫四角",phase2:"相位 3/3 · 旋转激励",
+hint0:"正对靶标，在 0.5–1.5m 距离间缓慢前后平移，让靶标占画面 30%–80%。动作慢而平滑（<0.3m/s）。",
+hint1:"左右/上下平移相机，让靶标中心扫过画面四角与边缘——畸变估计需要边缘观测。保持靶标完整在画面内。",
+hint2:"绕相机各轴缓慢倾斜/旋转：俯仰、偏航、滚转各来几次（±30°）。cam-imu 外参估计必须有充分旋转激励，纯平移不够。",
+refresh:"刷新",rerecord:"↻ 重录一段",not_recorded:"还没有录制会话。先到第 2 步录一段。",
+quality_pass:"质检通过",quality_fail:"质检未通过",
+check_target:"靶标检出",check_detect_rate:"角点检出率",check_coverage:"画面覆盖",check_rotation:"旋转激励",
+phases_table:"分相位统计",th_phase:"相位",th_rate:"检出率",th_gyro:"陀螺RMS",th_rot:"旋转占比",th_n:"帧数",
+adv_no_target:"全程未检测到靶标：确认靶标已打印并贴墙、光照充足、镜头对准靶标；棋盘格为 6×6 内角点（7×7 格）。重新录制。",
+adv_low_detect:"检出率偏低：放慢移动速度（防运动模糊）、改善光照、避免反光；确保靶标完整出现在画面内。缺哪个相位就重点补哪个相位。",
+adv_low_coverage:"画面覆盖不足：重录时让靶标中心扫过画面四角与边缘（相位 2 的动作），不要总停在画面中央。",
+adv_low_rotation:"旋转激励不足：相位 3 必须绕俯仰/偏航/滚转各轴缓慢旋转 ±30°，纯平移无法估计 cam-imu 外参。",
+adv_motion_blur:"部分帧模糊：动作再慢一些（<0.3m/s），光照再亮一些。",
+run_calib:"▶ 开始内参标定",calib_running:"标定中（板端 cv2.calibrateCamera，约 10–60 秒）…",calib_err:"标定失败：",
+not_calibrated:"该会话尚未标定。选择会话后点「开始内参标定」。",
+intrinsics:"内参",distortion:"畸变系数（radtan）",rms:"重投影 RMS",views_used:"使用视图数",resolution:"分辨率",
+fx:"fx",fy:"fy",cx:"cx",cy:"cy",k1:"k1",k2:"k2",p1:"p1",p2:"p2",
+scatter_title:"重投影残差散点（dx, dy，像素）",hist_title:"逐视图平均重投影误差直方图（像素）",
+download_yaml:"sensor.yaml（OpenVINS 口径）",
+build_zip:"📦 打包 EuRoC",zip_building:"打包中…",download_zip:"下载 EuRoC zip",
+host_note:"ℹ 此步导出的 EuRoC 包供宿主侧 kalibr 使用：cam-imu 外参（T_BS）与时间偏移 td 由 MOSS 在宿主代办，不在板上跑 kalibr。板上只完成相机内参（第 4 步）。",
+euroc_contents:"包内容：cam0/data/*.png + cam0/data.csv（1280×720 灰度，REALTIME ns 时间戳）、imu0/data.csv（ICM42670 200Hz，陀螺+加速度）、meta.json、clock_map.csv、quality.json、calib.json、sensor.yaml。",
+td_note:"sensor.yaml 中 T_BS 为单位阵占位，待宿主 kalibr cam-imu 结果回填。",
+hist_empty:"暂无会话",th_session:"会话",th_time:"时间",th_dur:"时长",th_frames:"帧数",th_quality:"质检",th_calib:"内参",th_actions:"操作",
+view:"查看",del:"删除",del_confirm:"确认删除该会话及其全部数据？",
+zip_ready:"已打包",err_prefix:"错误：",
+total:"总进度",imu_hz:"IMU 采样",frames_unit:"帧",
+},
+en:{title:"OpenVINS Calibration Bench",subtitle:"Target prep → Guided recording → Quality → Intrinsics → EuRoC export",lang_btn:"中",
+nav1:"① Target",nav2:"② Record",nav3:"③ Quality",nav4:"④ Intrinsics",nav5:"⑤ Export",nav6:"📁 Sessions",
+st_pending:"pending",st_running:"running",st_done:"done",
+s1_title:"Step 1 · Prepare the target",s2_title:"Step 2 · 90s three-phase guided recording",s3_title:"Step 3 · Quality report",s4_title:"Step 4 · Camera intrinsics (pinhole + radtan)",s5_title:"Step 5 · Advanced export (EuRoC)",hist_title:"Session history",
+square25:"25mm squares (recommended, fits A4)",square30:"30mm squares (borderless/A3 needed)",
+print_title:"Printing & mounting requirements",
+print1:"Print at 100% actual size — never 'fit to page'",
+print2:"Measure one square with a ruler: exactly 25mm (or 30mm)",
+print3:"Matte paper, mounted flat on a rigid board (no bending)",
+print4:"Fix on a wall, even lighting, no glare; 6×6 inner corners (7×7 squares), top-left square black",
+target_note:"25mm version recommended: prints fully on plain A4 with margins. The chosen square size is used for both recording and intrinsics calibration.",
+ready_btn:"✓ Target ready, go to recording",ready_done:"Ready",
+duration:"Length",start_rec:"● Start recording",stop_rec:"■ Stop early",
+rec_hint_idle:"Start once the camera preview is live; move the camera slowly as instructed",
+rec_hint_wait:"Waiting for camera frames…",
+preview_hint:"Live preview (640×360): green dots/lines = detected chessboard corners; no overlay = target not detected in current frame",
+remaining:"phase remaining",det_rate:"Corner detect rate",phase_rate:"This-phase rate",saved_frames:"Frames saved",gyro_rms:"Gyro energy rad/s",
+rot_warn:"⚠ Low rotation excitation: tilt/rotate the camera slowly about each axis (pitch, yaw, roll ±30°)",
+coverage:"Coverage heatmap (accumulated target-center positions)",
+phase0:"Phase 1/3 · Forward/back translation",phase1:"Phase 2/3 · Sweep corners",phase2:"Phase 3/3 · Rotation excitation",
+hint0:"Face the target; translate slowly forward/back between 0.5–1.5m so the target spans 30%–80% of the frame. Slow and smooth (<0.3m/s).",
+hint1:"Translate left/right/up/down so the target center sweeps all four corners and edges — distortion estimation needs edge observations. Keep the whole target in view.",
+hint2:"Tilt/rotate slowly about each camera axis: pitch, yaw, roll a few times each (±30°). Cam-imu extrinsics need real rotation excitation; pure translation is not enough.",
+refresh:"Refresh",rerecord:"↻ Re-record",not_recorded:"No sessions yet. Record one in Step 2 first.",
+quality_pass:"QUALITY PASS",quality_fail:"QUALITY FAIL",
+check_target:"Target detected",check_detect_rate:"Corner detect rate",check_coverage:"Frame coverage",check_rotation:"Rotation excitation",
+phases_table:"Per-phase stats",th_phase:"Phase",th_rate:"Detect rate",th_gyro:"Gyro RMS",th_rot:"Rotating frac",th_n:"Frames",
+adv_no_target:"Target never detected: make sure the board is printed and wall-mounted, lighting is good, and the camera faces it; pattern is 6×6 inner corners (7×7 squares). Re-record.",
+adv_low_detect:"Low detect rate: move slower (avoid motion blur), improve lighting, avoid glare; keep the full target in frame. Re-do whichever phase is weakest.",
+adv_low_coverage:"Insufficient coverage: sweep the target center across all four corners and edges (phase-2 motion); don't keep it centered.",
+adv_low_rotation:"Insufficient rotation: in phase 3 rotate slowly ±30° about pitch/yaw/roll. Pure translation cannot estimate cam-imu extrinsics.",
+adv_motion_blur:"Some frames blurred: move slower (<0.3m/s) and add light.",
+run_calib:"▶ Calibrate intrinsics",calib_running:"Calibrating (on-board cv2.calibrateCamera, ~10–60s)…",calib_err:"Calibration failed: ",
+not_calibrated:"This session is not calibrated yet. Select it and press 'Calibrate intrinsics'.",
+intrinsics:"Intrinsics",distortion:"Distortion (radtan)",rms:"Reprojection RMS",views_used:"Views used",resolution:"Resolution",
+fx:"fx",fy:"fy",cx:"cx",cy:"cy",k1:"k1",k2:"k2",p1:"p1",p2:"p2",
+scatter_title:"Reprojection residual scatter (dx, dy, px)",hist_title:"Per-view mean reprojection error histogram (px)",
+download_yaml:"sensor.yaml (OpenVINS convention)",
+build_zip:"📦 Build EuRoC zip",zip_building:"Zipping…",download_zip:"Download EuRoC zip",
+host_note:"ℹ The exported EuRoC bag feeds host-side kalibr: cam-imu extrinsics (T_BS) and time offset td are handled by MOSS on the host — kalibr does NOT run on the board. On-board we only do camera intrinsics (Step 4).",
+euroc_contents:"Contents: cam0/data/*.png + cam0/data.csv (1280×720 gray, REALTIME ns timestamps), imu0/data.csv (ICM42670 200Hz, gyro+accel), meta.json, clock_map.csv, quality.json, calib.json, sensor.yaml.",
+td_note:"T_BS in sensor.yaml is an identity placeholder until host-side kalibr cam-imu results are filled in.",
+hist_empty:"No sessions yet",th_session:"Session",th_time:"Time",th_dur:"Length",th_frames:"Frames",th_quality:"Quality",th_calib:"Intrinsics",th_actions:"Actions",
+view:"View",del:"Delete",del_confirm:"Delete this session and all its data?",
+zip_ready:"built",err_prefix:"Error: ",
+total:"total",imu_hz:"IMU rate",frames_unit:"frames",
+}};
+const HELP={
+square:{zh:"棋盘格靶标规格：6×6 内角点（即 7×7 黑白格），左上角为黑格。格边长决定标定尺度：25mm 版普通 A4 带边距可完整打印（推荐）；30mm 版需无边距打印或 A3。打印必须 100% 实际尺寸，打印后量一格核对。选择的尺寸会写入录制元数据并用于内参标定的物方坐标。",en:"Target spec: 6×6 inner corners (7×7 black/white squares), top-left square black. Square size sets the metric scale: 25mm fits plain A4 with margins (recommended); 30mm needs borderless printing or A3. Print at 100% actual size and verify one square with a ruler. The chosen size is stored in session metadata and used for object points in intrinsics calibration."},
+phases:{zh:"90 秒三相位动作剧本（选更短时长时按比例压缩）：0–30s 正对靶标在 0.5–1.5m 间缓慢前后平移（靶标占画面 30%–80%）；30–60s 左右/上下平移扫过画面四角（畸变估计需要边缘观测）；60–90s 绕俯仰/偏航/滚转各轴缓慢旋转 ±30°（cam-imu 外参必须有旋转激励）。全程动作慢于 0.3m/s、靶标完整在画面内、不模糊。",en:"90s three-phase script (scales proportionally for shorter lengths): 0–30s face the target, translate slowly forward/back between 0.5–1.5m (target spans 30%–80% of frame); 30–60s translate left/right/up/down sweeping all four corners (edge observations needed for distortion); 60–90s rotate slowly ±30° about pitch/yaw/roll (cam-imu extrinsics require rotation excitation). Keep motion <0.3m/s, full target in view, no blur."},
+detect:{zh:"角点检出率 = 成功检测到全部 36 个棋盘格内角点的帧数 / 处理帧数。服务端在 640×360 降分辨率图上用 findChessboardCorners（FAST_CHECK）检测，约 8–10fps，轻量不抢业务。质检要求 ≥60%；低于 85% 通常意味着运动模糊或光照不足。",en:"Detect rate = frames where all 36 inner corners were found / processed frames. Server-side findChessboardCorners (FAST_CHECK) on 640×360 downscaled gray at ~8–10fps — lightweight, won't starve other services. Quality gate: ≥60%; below 85% usually means motion blur or poor light."},
+coverage:{zh:"覆盖热力图：把画面分成 12×8 网格，累计每次检出时靶标中心落入的格子。内参畸变估计需要靶标出现在画面各处（尤其四角/边缘），质检要求覆盖 ≥50% 的格子。颜色越红表示该区域观测越多。",en:"Coverage heatmap: the frame is split into a 12×8 grid; each detection accumulates the cell containing the target center. Distortion estimation needs observations everywhere (especially corners/edges); the quality gate requires ≥50% of cells covered. Redder = more observations."},
+gyro:{zh:"旋转激励指示：IMU（ICM42670，200Hz）陀螺三轴模长的 RMS（rad/s），取最近 ~2s 窗口。相位 3 要求充分旋转：模长 >0.15 rad/s 的时间占比 ≥25%（或 RMS ≥0.12）。不足时页面会提示——纯平移无法估计 cam-imu 外参。",en:"Rotation excitation: RMS of gyro magnitude (rad/s) from the ICM42670 IMU at 200Hz over the last ~2s. Phase 3 needs real rotation: fraction of time with |gyro|>0.15 rad/s must be ≥25% (or RMS ≥0.12). The page warns when insufficient — pure translation cannot estimate cam-imu extrinsics."},
+radtan:{zh:"标定模型：pinhole 针孔 + radtan 径向切向畸变（k1,k2,p1,p2），与 OpenVINS sensor.yaml / kalibr 口径一致。板端对已存 PNG 全分辨率重检角点（cornerSubPix 亚像素精化），均匀抽样 ≤150 视图跑 cv2.calibrateCamera。重投影 RMS <0.5px 为佳；>1px 建议重录。注意 reCamera Pro 为卷帘快门，慢速动作可近似全局快门模型。",en:"Model: pinhole + radtan radial-tangential distortion (k1,k2,p1,p2), matching OpenVINS sensor.yaml / kalibr conventions. Corners are re-detected at full resolution on saved PNGs (cornerSubPix refinement), ≤150 evenly sampled views feed cv2.calibrateCamera. Reprojection RMS <0.5px is good; >1px suggests re-recording. Note: reCamera Pro has a rolling shutter; slow motion approximates a global-shutter model."},
+euroc:{zh:"EuRoC 格式：cam0/data/*.png + cam0/data.csv（#timestamp [ns],filename），imu0/data.csv（#timestamp, gyro xyz, accel xyz）。帧时间戳由 CLOCK_MONOTONIC pts 经双时钟线性插值统一到 CLOCK_REALTIME ns，与 IMU 时间轴软件对齐（映射样本存 clock_map.csv）。该格式可直接转 ROS bag 供 kalibr/OpenVINS 使用。",en:"EuRoC format: cam0/data/*.png + cam0/data.csv (#timestamp [ns],filename), imu0/data.csv (#timestamp, gyro xyz, accel xyz). Frame timestamps (CLOCK_MONOTONIC pts) are mapped to CLOCK_REALTIME ns via linear interpolation of periodic clock pairs, software-aligning them with the IMU timeline (pairs saved in clock_map.csv). The layout converts directly to a ROS bag for kalibr/OpenVINS."},
+td:{zh:"td（time offset）= 相机与 IMU 时间轴之间的残余偏移，T_BS = 相机到 IMU 的外参变换。两者由宿主侧 kalibr_calibrate_imu_camera 估计（MOSS 代办），不在板上运行。板上导出的 sensor.yaml 中 T_BS 为单位阵占位，拿到 kalibr 结果后回填。",en:"td (time offset) is the residual offset between camera and IMU timelines; T_BS is the camera-to-IMU extrinsic transform. Both are estimated host-side by kalibr_calibrate_imu_camera (run by MOSS), not on the board. T_BS in the exported sensor.yaml is an identity placeholder until kalibr results are filled in."}};
+let LANG=localStorage.getItem('ovc_lang')||'zh';
+let ST=null,SEL=null,Q=null,C=null,CURSTEP=1,lastDone=null;
+let targetReady=localStorage.getItem('ovc_ready')==='1';
+let SQUARE=parseFloat(localStorage.getItem('ovc_square')||'25');
+const $=id=>document.getElementById(id);
+const t=k=>I18N[LANG][k]||k;
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const pct=v=>(v==null?'--':(v*100).toFixed(1)+'%');
+function showErr(m){const e=$('err');e.textContent=m?t('err_prefix')+m:'';e.style.display=m?'block':'none';}
+async function api(path,opt){const r=await fetch(path,opt);
+ if(!r.ok){let x=await r.text();try{x=JSON.parse(x).error||x}catch(e){}throw new Error(x);}
+ const ct=r.headers.get('content-type')||'';return ct.includes('json')?r.json():r.text();}
+function applyLang(){document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));
+ $('langbtn').textContent=t('lang_btn');document.documentElement.lang=LANG==='zh'?'zh-CN':'en';
+ renderSteps();renderHist();if(Q)renderQuality();if(C)renderCalib();updateRecUI();}
+function toggleLang(){LANG=LANG==='zh'?'en':'zh';localStorage.setItem('ovc_lang',LANG);applyLang();}
+function gotoStep(n){CURSTEP=n;renderSteps();
+ for(let i=1;i<=6;i++)$('p'+i).classList.toggle('show',i===n);
+ if(n===3&&SEL)loadQuality();if(n===4&&SEL)loadCalib();if(n===5&&SEL)refreshZip();}
+function stepStates(){const s=ST||{sessions:[]};const rec=s.recording;
+ const sess=(s.sessions||[]).find(x=>x.name===SEL)||{};
+ const running=rec&&(rec.state==='recording'||rec.state==='finalizing');
+ return[
+  {st:targetReady?'done':(CURSTEP===1?'active':'pending'),p:targetReady?1:0},
+  {st:running?'running':((s.sessions||[]).length?'done':(CURSTEP===2?'active':'pending')),p:running?rec.progress:((s.sessions||[]).length?1:0)},
+  {st:Q?'done':(CURSTEP===3?'active':'pending'),p:Q?1:0},
+  {st:sess.calibrated?'done':(CURSTEP===4?'active':'pending'),p:sess.calibrated?1:0},
+  {st:sess.has_zip?'done':(CURSTEP===5?'active':'pending'),p:sess.has_zip?1:0},
+  {st:CURSTEP===6?'active':'pending',p:0}];}
+function renderSteps(){const states=stepStates();
+ $('steps').innerHTML=states.map((s,i)=>{
+  const lbl=s.st==='done'?'✔ '+t('st_done'):s.st==='running'?'⏳ '+t('st_running'):s.st==='active'?'▶ '+t('st_running'):'○ '+t('st_pending');
+  return `<div class="chip ${s.st}" onclick="gotoStep(${i+1})"><div class="nm">${t('nav'+(i+1))}</div><div class="st">${lbl}</div><div class="bar"><i style="width:${(s.p*100).toFixed(0)}%"></i></div></div>`;}).join('');}
+function fillSelect(id){const sel=$(id);const names=(ST&&ST.sessions||[]).map(s=>s.name);
+ const cur=SEL;sel.innerHTML=names.map(n=>`<option value="${esc(n)}"${n===cur?' selected':''}>${esc(n)}</option>`).join('');}
+async function poll(){try{ST=await api('/api/state');showErr(ST.err||'');
+ if(!SEL&&ST.sessions.length)SEL=ST.sessions[0].name;
+ if(SEL&&!ST.sessions.some(s=>s.name===SEL)){SEL=ST.sessions.length?ST.sessions[0].name:null;Q=null;C=null;}
+ ['qsession','csession','zsession'].forEach(fillSelect);
+ renderSteps();renderHist();updateRecUI();
+ const rec=ST.recording;
+ if(rec&&rec.state==='done'&&lastDone!==rec.session){lastDone=rec.session;SEL=rec.session;Q=null;gotoStep(3);}
+ const cj=ST.jobs[SEL+':calib'];
+ if(cj&&cj.status==='running')$('cstatus').textContent=t('calib_running');
+ else if(cj&&cj.status==='error')$('cstatus').textContent=t('calib_err')+cj.error;
+ else if(cj&&cj.status==='done'&&!C&&CURSTEP===4)loadCalib();
+ const zj=ST.jobs[SEL+':zip'];
+ if(zj&&zj.status==='running')$('zstatus').textContent=t('zip_building');
+ else if(zj&&zj.status==='error')$('zstatus').textContent=t('err_prefix')+zj.error;
+ else refreshZipLink();
+}catch(e){showErr(''+e);}}
+function updateRecUI(){const rec=ST&&ST.recording;
+ const running=rec&&rec.state==='recording';
+ $('startbtn').disabled=!!running||(rec&&rec.state==='finalizing');
+ $('stopbtn').style.display=running?'':'none';
+ $('reclive').style.display=running?'':'none';
+ $('rechint').textContent=running?'':(ST&&ST.preview_ready?t('rec_hint_idle'):t('rec_hint_wait'));
+ if(!rec){$('phasename').textContent='—';$('phasecount').textContent='--';$('totalprog').style.width='0%';$('phasehint').textContent='';return;}
+ $('phasename').textContent=t('phase'+rec.phase);
+ $('phasecount').textContent=rec.state==='recording'?Math.max(0,rec.phase_remain).toFixed(0)+' s':'✔';
+ $('totalprog').style.width=(rec.progress*100).toFixed(1)+'%';
+ $('phasehint').textContent=t('hint'+rec.phase);
+ const dr=$('detrate');dr.textContent=pct(rec.detect_rate);
+ dr.className='v '+(rec.detect_rate>=0.85?'good':rec.detect_rate>=0.6?'warn':'bad');
+ $('phaserate').textContent=pct(rec.phase_rate);
+ $('savedn').textContent=rec.saved;
+ $('gyrov').textContent=rec.gyro_rms.toFixed(3);
+ $('rotbar').style.width=Math.min(100,rec.gyro_rms/0.5*100).toFixed(0)+'%';
+ $('rotwarn').style.display=(running&&rec.phase===2&&rec.rot_frac<0.25&&rec.gyro_rms<0.12&&rec.progress>0.7)?'block':'none';
+ drawHeat(rec.coverage_grid);}
+function drawHeat(grid){const cv=$('heat'),ctx=cv.getContext('2d');
+ const cols=12,rows=8,cw=cv.width/cols,ch=cv.height/rows;
+ const max=Math.max(1,...grid);ctx.clearRect(0,0,cv.width,cv.height);
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const v=grid[r*cols+c]||0;const ratio=v/max;
+  ctx.fillStyle=v===0?'#0e1626':`hsl(${120-120*ratio},75%,${28+22*ratio}%)`;
+  ctx.fillRect(c*cw+1,r*ch+1,cw-2,ch-2);}
+ ctx.strokeStyle='#1e2c47';ctx.lineWidth=1;
+ for(let c=1;c<cols;c++){ctx.beginPath();ctx.moveTo(c*cw,0);ctx.lineTo(c*cw,cv.height);ctx.stroke();}
+ for(let r=1;r<rows;r++){ctx.beginPath();ctx.moveTo(0,r*ch);ctx.lineTo(cv.width,r*ch);ctx.stroke();}}
+async function startRec(){try{showErr('');
+ const r=await api('/api/record/start',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({duration:parseFloat($('dur').value),square_mm:SQUARE})});
+ SEL=r.session;Q=null;C=null;lastDone=null;gotoStep(2);poll();}catch(e){showErr(''+e);}}
+async function stopRec(){try{await api('/api/record/stop',{method:'POST'});poll();}catch(e){showErr(''+e);}}
+function setSquare(mm){SQUARE=mm;localStorage.setItem('ovc_square',String(mm));
+ $('sq25').classList.toggle('sel',mm===25);$('sq30').classList.toggle('sel',mm===30);
+ $('targetimg').src='/assets/checkerboard-6x6-'+mm+'mm.png';}
+function markReady(){targetReady=true;localStorage.setItem('ovc_ready','1');
+ $('readybtn').style.display='none';$('readyflag').style.display='';renderSteps();gotoStep(2);}
+async function loadQuality(){if(!SEL)return;try{Q=await api('/api/quality?session='+encodeURIComponent(SEL));
+ Q._session=SEL;renderQuality();renderSteps();}catch(e){Q=null;$('qbody').innerHTML='<p class="hint">'+t('not_recorded')+'</p>';}}
+function renderQuality(){if(!Q)return;
+ const ok=Q.pass;
+ let h=`<div style="margin:8px 0"><span class="badge bigbadge ${ok?'ok':'no'}">${ok?t('quality_pass'):t('quality_fail')}</span>
+ <span class="hint" style="margin-left:10px">${esc(Q._session||SEL)} · ${Q.frames_found}/${Q.frames_checked} ${t('frames_unit')} · ${(Q.duration_s||0).toFixed(0)}s</span></div>`;
+ h+='<table><tr><th></th><th>'+t('th_rate')+'</th><th>min</th><th></th></tr>';
+ for(const c of Q.checks){const v=c.key==='target'?c.value:pct(c.value);const mn=c.key==='target'?'≥1':pct(c.min);
+  h+=`<tr><td>${t('check_'+c.key)}</td><td>${v}</td><td>${mn}</td><td><span class="badge ${c.ok?'ok':'no'}">${c.ok?'✔':'✘'}</span></td></tr>`;}
+ h+='</table>';
+ h+='<h4 style="margin:10px 0 4px">'+t('phases_table')+'</h4><table><tr><th>'+t('th_phase')+'</th><th>'+t('th_n')+'</th><th>'+t('th_rate')+'</th><th>'+t('th_gyro')+'</th><th>'+t('th_rot')+'</th></tr>';
+ Q.phases.forEach((p,i)=>{h+=`<tr><td>${t('phase'+i)}</td><td>${p.n}</td><td>${pct(p.rate)}</td><td>${p.gyro_rms.toFixed(3)}</td><td>${pct(p.active_frac)}</td></tr>`;});
+ h+='</table>';
+ if(Q.advice&&Q.advice.length){h+='<ul class="advice">'+Q.advice.map(a=>'<li>'+t('adv_'+a)+'</li>').join('')+'</ul>';}
+ if(Q.coverage_grid){h+='<div class="hint" style="margin:6px 0">'+t('coverage')+' · '+pct(Q.coverage_frac)+'</div><canvas id="qheat" width="312" height="208"></canvas>';}
+ $('qbody').innerHTML=h;
+ if(Q.coverage_grid){const cv=$('qheat'),ctx=cv.getContext('2d');const cols=Q.cov_cols||12,rows=Q.cov_rows||8;
+  const cw=cv.width/cols,ch=cv.height/rows,max=Math.max(1,...Q.coverage_grid);
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const v=Q.coverage_grid[r*cols+c]||0;const ratio=v/max;
+   ctx.fillStyle=v===0?'#0e1626':`hsl(${120-120*ratio},75%,${28+22*ratio}%)`;ctx.fillRect(c*cw+1,r*ch+1,cw-2,ch-2);}}}
+async function startCalib(){if(!SEL)return;try{showErr('');C=null;
+ await api('/api/calib?session='+encodeURIComponent(SEL),{method:'POST'});
+ $('cstatus').textContent=t('calib_running');$('cbody').innerHTML='';$('cviz').style.display='none';poll();}catch(e){showErr(''+e);}}
+async function loadCalib(){if(!SEL)return;try{C=await api('/api/calib?session='+encodeURIComponent(SEL));renderCalib();renderSteps();}
+ catch(e){C=null;$('cbody').innerHTML='<p class="hint">'+t('not_calibrated')+'</p>';$('cviz').style.display='none';$('cstatus').textContent='';}}
+function renderCalib(){if(!C)return;const i=C.intrinsics,d=C.distortion;
+ const rmsCls=C.rms_px<0.5?'good':C.rms_px<1?'warn':'bad';
+ let h=`<div class="kv">
+ <div class="mcard"><div class="v ${rmsCls}">${C.rms_px.toFixed(3)} px</div><div class="k">${t('rms')}</div></div>
+ <div class="mcard"><div class="v">${C.views_used}</div><div class="k">${t('views_used')}</div></div>
+ <div class="mcard"><div class="v">${C.resolution[0]}×${C.resolution[1]}</div><div class="k">${t('resolution')}</div></div></div>`;
+ h+='<h4>'+t('intrinsics')+'</h4><table><tr><th>fx</th><th>fy</th><th>cx</th><th>cy</th></tr><tr>'+
+  ['fx','fy','cx','cy'].map(k=>'<td>'+i[k].toFixed(2)+'</td>').join('')+'</tr></table>';
+ h+='<h4>'+t('distortion')+'</h4><table><tr><th>k1</th><th>k2</th><th>p1</th><th>p2</th></tr><tr>'+
+  ['k1','k2','p1','p2'].map(k=>'<td>'+d[k].toFixed(5)+'</td>').join('')+'</tr></table>';
+ $('cbody').innerHTML=h;$('cviz').style.display='';
+ $('yamllink').href='/api/session/file?session='+encodeURIComponent(SEL)+'&name=sensor.yaml';
+ drawScatter(C.scatter);drawHist(C.hist);}
+function drawScatter(pts){const cv=$('scatter'),ctx=cv.getContext('2d');const W=cv.width,H=cv.height,cx=W/2,cy=H/2;
+ ctx.clearRect(0,0,W,H);const max=Math.max(0.5,...pts.map(p=>Math.max(Math.abs(p[0]),Math.abs(p[1]))));
+ const sc=(W/2-20)/max;
+ ctx.strokeStyle='#1e2c47';ctx.beginPath();ctx.moveTo(0,cy);ctx.lineTo(W,cy);ctx.moveTo(cx,0);ctx.lineTo(cx,H);ctx.stroke();
+ ctx.fillStyle='#60a5fa';for(const p of pts){ctx.beginPath();ctx.arc(cx+p[0]*sc,cy+p[1]*sc,2,0,7);ctx.fill();}
+ ctx.fillStyle='#8fa3bf';ctx.font='11px sans-serif';ctx.fillText('±'+max.toFixed(2)+' px',6,H-6);}
+function drawHist(h){const cv=$('hist'),ctx=cv.getContext('2d');const W=cv.width,H=cv.height;
+ ctx.clearRect(0,0,W,H);const max=Math.max(1,...h.counts);const n=h.counts.length;const bw=(W-40)/n;
+ ctx.fillStyle='#34d399';h.counts.forEach((v,i)=>{const bh=(H-30)*v/max;ctx.fillRect(25+i*bw+2,H-20-bh,bw-4,bh);});
+ ctx.fillStyle='#8fa3bf';ctx.font='11px sans-serif';
+ ctx.fillText(h.edges[0].toFixed(2),20,H-6);ctx.fillText(h.edges[n].toFixed(2)+' px',W-50,H-6);ctx.fillText('views',6,12);}
+async function startZip(){if(!SEL)return;try{showErr('');
+ await api('/api/export?session='+encodeURIComponent(SEL),{method:'POST'});
+ $('zstatus').textContent=t('zip_building');poll();}catch(e){showErr(''+e);}}
+function refreshZipLink(){const sess=(ST&&ST.sessions||[]).find(s=>s.name===SEL);
+ const link=$('ziplink');
+ if(sess&&sess.has_zip){link.style.display='';link.href='/api/session/zip?session='+encodeURIComponent(SEL);
+  $('zstatus').textContent=t('zip_ready');$('zipbtn').textContent=t('build_zip');}
+ else{link.style.display='none';if(!$('zstatus').textContent.includes('…'))$('zstatus').textContent='';}}
+function refreshZip(){refreshZipLink();}
+function renderHist(){const ss=(ST&&ST.sessions)||[];
+ if(!ss.length){$('histbody').innerHTML='<p class="hint">'+t('hist_empty')+'</p>';return;}
+ let h='<table><tr><th>'+t('th_session')+'</th><th>'+t('th_time')+'</th><th>'+t('th_dur')+'</th><th>'+t('th_frames')+'</th><th>'+t('th_quality')+'</th><th>'+t('th_calib')+'</th><th>'+t('th_actions')+'</th></tr>';
+ for(const s of ss){const tm=new Date(s.mtime*1000).toLocaleString();
+  const qb=s.pass===true?'<span class="badge ok">✔</span>':s.pass===false?'<span class="badge no">✘</span>':'—';
+  h+=`<tr class="sessrow" onclick="viewSession('${esc(s.name)}')"><td>${esc(s.name)}</td><td>${tm}</td><td>${s.duration!=null?s.duration.toFixed(0)+'s':'—'}</td><td>${s.frames!=null?s.frames:'—'}</td><td>${qb}</td><td>${s.calibrated?'<span class="badge ok">✔</span>':'—'}</td>
+  <td><button onclick="event.stopPropagation();viewSession('${esc(s.name)}')">${t('view')}</button>
+  <button class="danger" onclick="event.stopPropagation();delSession('${esc(s.name)}')">${t('del')}</button></td></tr>`;}
+ $('histbody').innerHTML=h+'</table>';}
+function viewSession(name){SEL=name;Q=null;C=null;gotoStep(3);}
+async function delSession(name){if(!confirm(t('del_confirm')))return;
+ try{await api('/api/session/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session:name})});
+  if(SEL===name){SEL=null;Q=null;C=null;}poll();}catch(e){showErr(''+e);}}
+function openHelp(k){const h=HELP[k];if(!h)return;
+ $('helpbody').innerHTML='<h4>❓ '+k+'</h4><p>🇨🇳 '+h.zh+'</p><p>🇬🇧 '+h.en+'</p>';
+ $('helpmask').style.display='block';$('helpbox').style.display='block';}
+function closeHelp(){$('helpmask').style.display='none';$('helpbox').style.display='none';}
+setInterval(()=>{if(CURSTEP===2||(ST&&ST.recording&&ST.recording.state==='recording')){
+ const img=$('preview');img.src='/preview.jpg?t='+Date.now();}},250);
+setInterval(poll,1000);
+setSquare(SQUARE);
+if(targetReady){$('readybtn').style.display='none';$('readyflag').style.display='';}
+applyLang();gotoStep(targetReady?2:1);poll();
+</script>
+</body>
+</html>
