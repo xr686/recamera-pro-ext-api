@@ -90,8 +90,13 @@ def imu_summary(samples, t0_ns, duration_s):
     out["rate_hz"] = round((len(ts) - 1) / ((ts[-1] - ts[0]) / 1e9), 2)
     out["ts_first"], out["ts_last"] = ts[0], ts[-1]
     diffs = [ts[i + 1] - ts[i] for i in range(len(ts) - 1)]
-    out["dt_med_ms"] = round(statistics.median(diffs) / 1e6, 4)
-    out["gaps_gt_1.5x_med"] = sum(1 for d in diffs if d > 1.5 * statistics.median(diffs))
+    # seq9: hoist median out of the comprehension — statistics.median sorts
+    # on every call, so calling it per-diff was O(n^2 log n): ~23s on host /
+    # many minutes on A53 for 18k samples (90s recording), which left the
+    # finalize thread stuck in "finalizing" with no quality.json/meta.json.
+    med = statistics.median(diffs)
+    out["dt_med_ms"] = round(med / 1e6, 4)
+    out["gaps_gt_1.5x_med"] = sum(1 for d in diffs if d > 1.5 * med)
     for p in range(3):
         lo = t0_ns + int(duration_s * p / 3 * 1e9)
         hi = t0_ns + int(duration_s * (p + 1) / 3 * 1e9)
