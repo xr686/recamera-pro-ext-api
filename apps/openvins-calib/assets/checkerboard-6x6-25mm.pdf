@@ -1,0 +1,62 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.276 841.890] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 1530 >>
+stream
+0 0 0 rg 49.606 654.803 70.866 70.866 re f
+0 0 0 rg 191.339 654.803 70.866 70.866 re f
+0 0 0 rg 333.071 654.803 70.866 70.866 re f
+0 0 0 rg 474.803 654.803 70.866 70.866 re f
+0 0 0 rg 120.472 583.937 70.866 70.866 re f
+0 0 0 rg 262.205 583.937 70.866 70.866 re f
+0 0 0 rg 403.937 583.937 70.866 70.866 re f
+0 0 0 rg 49.606 513.071 70.866 70.866 re f
+0 0 0 rg 191.339 513.071 70.866 70.866 re f
+0 0 0 rg 333.071 513.071 70.866 70.866 re f
+0 0 0 rg 474.803 513.071 70.866 70.866 re f
+0 0 0 rg 120.472 442.205 70.866 70.866 re f
+0 0 0 rg 262.205 442.205 70.866 70.866 re f
+0 0 0 rg 403.937 442.205 70.866 70.866 re f
+0 0 0 rg 49.606 371.339 70.866 70.866 re f
+0 0 0 rg 191.339 371.339 70.866 70.866 re f
+0 0 0 rg 333.071 371.339 70.866 70.866 re f
+0 0 0 rg 474.803 371.339 70.866 70.866 re f
+0 0 0 rg 120.472 300.472 70.866 70.866 re f
+0 0 0 rg 262.205 300.472 70.866 70.866 re f
+0 0 0 rg 403.937 300.472 70.866 70.866 re f
+0 0 0 rg 49.606 229.606 70.866 70.866 re f
+0 0 0 rg 191.339 229.606 70.866 70.866 re f
+0 0 0 rg 333.071 229.606 70.866 70.866 re f
+0 0 0 rg 474.803 229.606 70.866 70.866 re f
+0.5 0.5 0.5 RG 0.4 w 49.606 229.606 496.063 496.063 re S
+BT /F1 10 Tf 0 0 0 rg
+1 0 0 1 49.606 206.929 Tm (OpenVINS x reCamera Pro calib target: checkerboard 6x6 inner corners \(7x7 squares\)) Tj
+1 0 0 1 49.606 192.929 Tm (Square size = 25.0 mm  |  Board = 175.0 x 175.0 mm  |  Top-left square BLACK) Tj
+1 0 0 1 49.606 178.929 Tm (Print at 100% scale \(no fit-to-page\). Verify with ruler: one square must measure exactly 25 mm.) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000249 00000 n 
+0000001831 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1901
+%%EOF

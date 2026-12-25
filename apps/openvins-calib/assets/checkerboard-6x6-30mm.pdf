@@ -1,0 +1,64 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.276 841.890] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 1721 >>
+stream
+0 0 0 rg 0.000 690.236 85.039 85.039 re f
+0 0 0 rg 170.079 690.236 85.039 85.039 re f
+0 0 0 rg 340.157 690.236 85.039 85.039 re f
+0 0 0 rg 510.236 690.236 85.039 85.039 re f
+0 0 0 rg 85.039 605.197 85.039 85.039 re f
+0 0 0 rg 255.118 605.197 85.039 85.039 re f
+0 0 0 rg 425.197 605.197 85.039 85.039 re f
+0 0 0 rg 0.000 520.157 85.039 85.039 re f
+0 0 0 rg 170.079 520.157 85.039 85.039 re f
+0 0 0 rg 340.157 520.157 85.039 85.039 re f
+0 0 0 rg 510.236 520.157 85.039 85.039 re f
+0 0 0 rg 85.039 435.118 85.039 85.039 re f
+0 0 0 rg 255.118 435.118 85.039 85.039 re f
+0 0 0 rg 425.197 435.118 85.039 85.039 re f
+0 0 0 rg 0.000 350.079 85.039 85.039 re f
+0 0 0 rg 170.079 350.079 85.039 85.039 re f
+0 0 0 rg 340.157 350.079 85.039 85.039 re f
+0 0 0 rg 510.236 350.079 85.039 85.039 re f
+0 0 0 rg 85.039 265.039 85.039 85.039 re f
+0 0 0 rg 255.118 265.039 85.039 85.039 re f
+0 0 0 rg 425.197 265.039 85.039 85.039 re f
+0 0 0 rg 0.000 180.000 85.039 85.039 re f
+0 0 0 rg 170.079 180.000 85.039 85.039 re f
+0 0 0 rg 340.157 180.000 85.039 85.039 re f
+0 0 0 rg 510.236 180.000 85.039 85.039 re f
+0.5 0.5 0.5 RG 0.4 w 0.000 180.000 595.276 595.276 re S
+BT /F1 10 Tf 0 0 0 rg
+1 0 0 1 14.173 157.323 Tm (OpenVINS x reCamera Pro calib target: checkerboard 6x6 inner corners \(7x7 squares\)) Tj
+1 0 0 1 14.173 143.323 Tm (Square size = 30.0 mm  |  Board = 210.0 x 210.0 mm  |  Top-left square BLACK) Tj
+1 0 0 1 14.173 129.323 Tm (Print at 100% scale \(no fit-to-page\). Verify with ruler: one square must measure exactly 30 mm.) Tj
+1 0 0 1 14.173 115.323 Tm (NOTE: board width = 210mm = full A4 width. Use borderless printing or A3 paper;) Tj
+1 0 0 1 14.173 101.323 Tm (otherwise use the 25mm variant \(fits A4 with margins\).) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000249 00000 n 
+0000002022 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+2092
+%%EOF

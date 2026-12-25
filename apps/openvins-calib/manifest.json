@@ -1,0 +1,170 @@
+{
+  "manifest_version": 2,
+  "release": {
+    "sequence": 1,
+    "channel": "stable"
+  },
+  "compatibility": {
+    "platform_profile": "rv1126b-linux-gnu-cp311-rknn232-v1",
+    "arch": "aarch64",
+    "python": "==3.11.*",
+    "kit_api": ">=0.2,<1",
+    "sdk_abi": ">=1.3,<2",
+    "rknn_runtime": "==2.3.2"
+  },
+  "python": {
+    "runtime_profile": "recamera-ai-cp311-v1",
+    "isolation": "per-release",
+    "wheels": [],
+    "imports": []
+  },
+  "artifacts": [],
+  "resources": {
+    "claims": [
+      {
+        "name": "camera.frames",
+        "mode": "shared",
+        "required": true
+      },
+      {
+        "name": "result.publish",
+        "mode": "brokered",
+        "required": true
+      }
+    ],
+    "limits": {
+      "memory_mb": 384,
+      "cpu_percent": 150,
+      "storage_mb": 2048,
+      "shutdown_grace_sec": 15
+    }
+  },
+  "permissions": {
+    "sdk": [
+      "frame.read",
+      "result.publish"
+    ],
+    "filesystem": {
+      "read": [
+        "app",
+        "appdata"
+      ],
+      "write": [
+        "appdata",
+        "tmp"
+      ]
+    },
+    "network": {
+      "listen": [
+        "openvinscalib.http"
+      ],
+      "outbound": []
+    }
+  },
+  "health": {
+    "protocol": "kit-health-v1",
+    "startup_timeout_sec": 120,
+    "stabilization_sec": 3,
+    "liveness_interval_sec": 10,
+    "liveness_failures": 3,
+    "restart": {
+      "policy": "on-failure",
+      "max_attempts": 3,
+      "window_sec": 300,
+      "backoff_sec": [1, 5, 15]
+    }
+  },
+  "instances": {
+    "max": 1,
+    "config_scope": "app",
+    "data_scope": "app",
+    "endpoint_mode": "allocated"
+  },
+  "id": "openvins-calib",
+  "name": "OpenVINS Calibration Bench",
+  "name_zh": "OpenVINS 标定台",
+  "version": "0.1.0",
+  "type": "self-hosted",
+  "entry": "app.py",
+  "author": "reCamera Pro Demo",
+  "image": "/appcenter/apps/openvins-calib.png",
+  "icon": {
+    "path": "icon.png",
+    "media_type": "image/png"
+  },
+  "description": "Guided camera-IMU calibration bench for OpenVINS: a step wizard walks you through target prep, a 90s three-phase guided recording with live chessboard-corner overlay, coverage heatmap and rotation-excitation indicators, a quality report, on-board pinhole+radtan intrinsics calibration with reprojection-error visualisation, and one-click EuRoC zip export for host-side kalibr cam-imu extrinsics. Fully on-board, no cloud.",
+  "description_zh": "OpenVINS 相机-IMU 标定台：步骤向导带你完成靶标准备、90 秒三相位引导录制（实时棋盘格角点叠加、覆盖热力图、旋转激励指示）、质检报告、板端 pinhole+radtan 内参标定（重投影误差可视化）、EuRoC 一键打包导出（宿主侧 kalibr 外参由 MOSS 代办）。全程板端，不依赖云端。",
+  "capabilities": [
+    "output"
+  ],
+  "scene": "Automation",
+  "scene_zh": "自动化",
+  "models": [],
+  "output": {
+    "contract_version": 2,
+    "sink": "ws",
+    "default_channel": ["ws"],
+    "default_mode": "raw",
+    "schema": "results[] empty; extra{recording,phase,detect_rate,sessions,ui_port,last_err}",
+    "fields": [],
+    "default_mapping": []
+  },
+  "config_schema": {
+    "groups": [
+      {
+        "key": "record",
+        "title": "Recording",
+        "title_zh": "录制",
+        "items": [
+          {
+            "key": "record_fps",
+            "type": "number",
+            "apply": "live",
+            "title": "Save frame rate (fps)",
+            "title_zh": "存帧帧率（fps）",
+            "default": 10.0,
+            "min": 5.0,
+            "max": 15.0,
+            "step": 1.0
+          },
+          {
+            "key": "default_duration",
+            "type": "number",
+            "apply": "live",
+            "title": "Default recording length (s)",
+            "title_zh": "默认录制时长（秒）",
+            "default": 90.0,
+            "min": 10.0,
+            "max": 180.0,
+            "step": 5.0
+          }
+        ]
+      },
+      {
+        "key": "console",
+        "title": "Console",
+        "title_zh": "控制台",
+        "items": [
+          {
+            "key": "ui_port",
+            "type": "integer",
+            "apply": "restart",
+            "title": "Web console port",
+            "title_zh": "Web 控制台端口",
+            "default": 8242,
+            "min": 1024,
+            "max": 65535
+          }
+        ]
+      }
+    ]
+  },
+  "package": {
+    "exclude": ["README.md", "tests"]
+  },
+  "webui": {
+    "port": 8242,
+    "scheme": "http",
+    "path": "/"
+  }
+}
