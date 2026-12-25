@@ -202,19 +202,16 @@ class Engine:
                         # (uses bundled cv2 via app.py sys.path bootstrap).
                         # Only needed at preview ticks (5fps), not every tick.
                         bgr = f.to_bgr()
-                        # seq7: full-resolution preview (1280x720, no
-                        # downscale) + JPEG q85 — 640x360 q70 looked blurry.
-                        vis = bgr
+                        # seq8: revert preview to 640x360 q70 (seq7 full-res
+                        # 1280x720 q85 was too slow on-board). Preview is
+                        # display-only; calibration uses saved full-res frames.
+                        vis = cv2.resize(bgr, (PROC_W, PROC_H),
+                                         interpolation=cv2.INTER_AREA)
                         if det_found and det_corners is not None:
-                            # det_corners live in PROC_W/H space; scale up
-                            sx = vis.shape[1] / PROC_W
-                            sy = vis.shape[0] / PROC_H
-                            corners_full = det_corners * np.array(
-                                [sx, sy], dtype=np.float32)
                             cv2.drawChessboardCorners(vis, cc.PATTERN,
-                                                      corners_full, True)
+                                                      det_corners, True)
                         ok, buf = cv2.imencode(
-                            ".jpg", vis, [cv2.IMWRITE_JPEG_QUALITY, 85])
+                            ".jpg", vis, [cv2.IMWRITE_JPEG_QUALITY, 70])
                         if ok:
                             self.preview_jpg = buf.tobytes()
                     except Exception:
