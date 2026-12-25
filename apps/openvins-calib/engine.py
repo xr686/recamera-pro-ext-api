@@ -103,6 +103,7 @@ class Engine:
         with self.lock:
             if self.hub_thread is None or not self.hub_thread.is_alive():
                 self.hub_stop.clear()
+                self.preview_jpg = None  # stale preview must not fake readiness
                 self.hub_thread = threading.Thread(
                     target=self._hub_loop, name="cam-hub", daemon=True)
                 self.hub_thread.start()
@@ -120,6 +121,8 @@ class Engine:
         next_proc = 0.0
         next_prev = 0.0
         next_clock = 0.0
+        next_det = 0.0
+        det_found, det_corners = False, None
         try:
             while not self.hub_stop.is_set():
                 try:
@@ -145,42 +148,55 @@ class Engine:
                 try:
                     bgr = cv2.cvtColor(f.array, cv2.COLOR_YUV2BGR_NV12)
                     gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
-                    small = cv2.resize(gray, (PROC_W, PROC_H),
-                                       interpolation=cv2.INTER_AREA)
-                    found, corners = cc.detect_corners(small)
                 except Exception as e:
                     self.err = f"proc: {e}"
                     continue
-                self.live["processed"] += 1
-                self.live["found"] += int(found)
-                if saving:
-                    elapsed = now - saving["t0_mono"]
-                    phase = min(2, int(elapsed / saving["duration"] * 3))
-                    cx = cy = None
-                    if found:
-                        cx, cy = cc.board_center_norm(corners, PROC_W, PROC_H)
-                        saving["cov_grid"][cc.coverage_cell(cx, cy)] += 1
-                    saving["det_rows"].append(
-                        {"elapsed": round(elapsed, 3), "phase": phase,
-                         "found": int(found), "cx": cx, "cy": cy})
-                    saving["processed"] += 1
-                    saving["found"] += int(found)
-                    saving["phase_stats"][phase]["n"] += 1
-                    saving["phase_stats"][phase]["found"] += int(found)
-                    mono_ns = int(f.pts_us * 1000)
-                    t_ns = mono_ns + saving["clock"].offset_at(mono_ns)
+                # corner detection decoupled from save ticks: real scenes cost
+                # ~1.3s per findChessboardCorners at 640x360 on A53, so detect
+                # at 320x180 ~2fps (lightweight) and reuse for overlay/metrics.
+                if now >= next_det:
+                    next_det = now + 0.5
                     try:
-                        saving["frame_q"].put((t_ns, gray), timeout=2.0)
-                    except queue.Full:
-                        saving["q_full"] += 1
+                        tiny = cv2.resize(gray, (PROC_W // 2, PROC_H // 2),
+                                          interpolation=cv2.INTER_AREA)
+                        det_found, corners_t = cc.detect_corners(tiny)
+                        det_corners = (corners_t * 2.0) if det_found else None
+                    except Exception as e:
+                        self.err = f"detect: {e}"
+                        det_found, det_corners = False, None
+                    self.live["processed"] += 1
+                    self.live["found"] += int(det_found)
+                    if saving:
+                        elapsed = now - saving["t0_mono"]
+                        phase = min(2, int(elapsed / saving["duration"] * 3))
+                        cx = cy = None
+                        if det_found:
+                            cx, cy = cc.board_center_norm(det_corners,
+                                                          PROC_W, PROC_H)
+                            saving["cov_grid"][cc.coverage_cell(cx, cy)] += 1
+                        saving["det_rows"].append(
+                            {"elapsed": round(elapsed, 3), "phase": phase,
+                             "found": int(det_found), "cx": cx, "cy": cy})
+                        saving["processed"] += 1
+                        saving["found"] += int(det_found)
+                        saving["phase_stats"][phase]["n"] += 1
+                        saving["phase_stats"][phase]["found"] += int(det_found)
+                if saving:
+                    mono_ns = int(f.pts_us * 1000)
+                    if mono_ns >= saving["t0_mono_ns"]:
+                        t_ns = mono_ns + saving["clock"].offset_at(mono_ns)
+                        try:
+                            saving["frame_q"].put((t_ns, gray), timeout=2.0)
+                        except queue.Full:
+                            saving["q_full"] += 1
                 if now >= next_prev:
                     next_prev = now + 0.2
                     try:
                         vis = cv2.resize(bgr, (PROC_W, PROC_H),
                                          interpolation=cv2.INTER_AREA)
-                        if found:
+                        if det_found and det_corners is not None:
                             cv2.drawChessboardCorners(vis, cc.PATTERN,
-                                                      corners, True)
+                                                      det_corners, True)
                         ok, buf = cv2.imencode(
                             ".jpg", vis, [cv2.IMWRITE_JPEG_QUALITY, 70])
                         if ok:
@@ -256,6 +272,7 @@ class Engine:
             time.sleep(0.02)
         time.sleep(0.05)
         rec["t0_mono"] = time.monotonic()
+        rec["t0_mono_ns"] = int(rec["t0_mono"] * 1e9)
         rec["t0_ns"] = rec["clock"].sample()[0]
         rec["writer_thread"].start()
         with self.lock:
