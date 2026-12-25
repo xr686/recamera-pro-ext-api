@@ -228,7 +228,7 @@ class Engine:
             "session": name, "dir": sdir, "duration": duration,
             "square_m": square_m, "fps": fps,
             "state": "recording", "cam_stop": False,
-            "t0_mono": 0.0, "t0_ns": 0,
+            "t0_mono": time.monotonic(), "t0_ns": 0,
             "clock": ClockMap(), "orig_iio": orig, "en_before": en_before,
             "accel_scale": float(_rd(IIO_DIR + "/in_accel_scale")),
             "gyro_scale": float(_rd(IIO_DIR + "/in_anglvel_scale")),
@@ -249,7 +249,12 @@ class Engine:
         if not rec["imu_ready"].wait(timeout=10):
             rec["imu_stop"].set()
             raise RuntimeError("IMU init timeout")
-        time.sleep(0.05)  # skip gyro power-on invalid segment (~25ms)
+        # wait for the gyro startup-invalid segment to pass so IMU strictly
+        # covers the first saved frame (EuRoC requirement)
+        t_wait = time.monotonic()
+        while not rec["imu_live"] and time.monotonic() - t_wait < 5:
+            time.sleep(0.02)
+        time.sleep(0.05)
         rec["t0_mono"] = time.monotonic()
         rec["t0_ns"] = rec["clock"].sample()[0]
         rec["writer_thread"].start()
@@ -331,7 +336,8 @@ class Engine:
             t_ns, gray = item
             fn = f"{t_ns}.png"
             try:
-                cv2.imwrite(os.path.join(data_dir, fn), gray)
+                cv2.imwrite(os.path.join(data_dir, fn), gray,
+                            [cv2.IMWRITE_PNG_COMPRESSION, 0])
                 rec["cam_rows"].append((t_ns, fn))
                 rec["saved"] += 1
             except Exception as e:
@@ -395,7 +401,7 @@ class Engine:
                 "imu": imu_sum, "orig_iio": rec["orig_iio"],
                 "scan_en_before": rec["en_before"],
                 "accel_scale": rec["accel_scale"], "gyro_scale": rec["gyro_scale"],
-                "image": "1280x720 gray PNG (source NV12 1280x720@30fps)",
+                "image": "1280x720 gray PNG comp0 (source NV12 1280x720@30fps)",
                 "frame_clock": "pts_us=CLOCK_MONOTONIC us -> REALTIME ns via clock_map interp",
                 "imu_clock": "CLOCK_REALTIME ns (ICM42670 200Hz)",
                 "units": {"accel": "m/s^2", "gyro": "rad/s"},

@@ -15,6 +15,29 @@ Run on device (via App Center; manual debug):
 """
 from __future__ import annotations
 
+import os as _os
+import sys as _sys
+
+
+def _prefer_bundled_cv2():
+    """appmgr's PYTHONPATH puts the platform site-packages (stripped cv2 4.6,
+    no calib3d) ahead of the per-release venv. Prefer the bundled full
+    opencv-python-headless when present. kit/recamera_ext import cv2 lazily,
+    so this bootstrap (before any cv2 import) wins process-wide."""
+    try:
+        venv_site = _os.path.join(
+            _os.path.dirname(_os.path.dirname(_sys.executable)),
+            "lib", "python3.11", "site-packages")
+        if _os.path.isdir(_os.path.join(venv_site, "cv2")):
+            if venv_site in _sys.path:
+                _sys.path.remove(venv_site)
+            _sys.path.insert(0, venv_site)
+    except Exception:
+        pass
+
+
+_prefer_bundled_cv2()
+
 import os
 import time
 import traceback

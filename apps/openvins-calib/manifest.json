@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "release": {
-    "sequence": 1,
+    "sequence": 4,
     "channel": "stable"
   },
   "compatibility": {
@@ -15,7 +15,20 @@
   "python": {
     "runtime_profile": "recamera-ai-cp311-v1",
     "isolation": "per-release",
-    "wheels": [],
+    "wheels": [
+      {
+        "name": "opencv-python-headless",
+        "version": "4.10.0.84",
+        "filename": "opencv_python_headless-4.10.0.84-cp311-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+        "source": "bundled",
+        "file": "wheels/opencv_python_headless-4.10.0.84-cp311-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+        "sha256": "19bde4fb34cf45f9e304da36720d206cb3bd5945547a9b290159bc3a99533475",
+        "size": 29329886,
+        "tags": [
+          "cp311-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64"
+        ]
+      }
+    ],
     "imports": []
   },
   "artifacts": [],

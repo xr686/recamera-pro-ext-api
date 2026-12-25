@@ -25,10 +25,13 @@ ROT_RMS_MIN = 0.12
 
 
 def detect_corners(gray, pattern=PATTERN, fast=True):
-    """Return (found, corners Nx1x2 float32). FAST_CHECK keeps it cheap."""
-    flags = cv2.CALIB_CB_ADAPTIVE_THRESH | cv2.CALIB_CB_NORMALIZE_IMAGE
+    """Return (found, corners Nx1x2 float32). FAST_CHECK keeps it cheap.
+    Flags resolved defensively: stripped cv2 builds may lack the constants."""
+    flags = 0
+    for name in ("CALIB_CB_ADAPTIVE_THRESH", "CALIB_CB_NORMALIZE_IMAGE"):
+        flags |= getattr(cv2, name, 0)
     if fast:
-        flags |= cv2.CALIB_CB_FAST_CHECK
+        flags |= getattr(cv2, "CALIB_CB_FAST_CHECK", 0)
     found, corners = cv2.findChessboardCorners(gray, pattern, flags)
     return bool(found), corners
 
